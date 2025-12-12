@@ -1,0 +1,158 @@
+# ========================================
+# GitHub Actions Workflow
+# AWS VPC Two-Tier Cafe Management System
+# ========================================
+# This workflow validates documentation and code quality
+
+name: Documentation & Quality Check
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # ========================================
+  # Validate Markdown Documentation
+  # ========================================
+  markdown-lint:
+    name: Markdown Lint
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install markdownlint-cli
+        run: npm install -g markdownlint-cli
+      
+      - name: Lint Markdown files
+        run: markdownlint '**/*.md' --ignore node_modules || true
+        continue-on-error: true
+
+  # ========================================
+  # Validate PHP Syntax
+  # ========================================
+  php-syntax:
+    name: PHP Syntax Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      
+      - name: Check PHP syntax
+        run: |
+          echo "Checking PHP syntax..."
+          find application -name "*.php" -exec php -l {} \;
+        continue-on-error: true
+
+  # ========================================
+  # Validate Shell Scripts
+  # ========================================
+  shell-check:
+    name: Shell Script Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Install ShellCheck
+        run: sudo apt-get install -y shellcheck
+      
+      - name: Run ShellCheck
+        run: |
+          echo "Checking shell scripts..."
+          shellcheck scripts/*.sh || true
+        continue-on-error: true
+
+  # ========================================
+  # Validate SQL Syntax
+  # ========================================
+  sql-check:
+    name: SQL Syntax Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Check SQL file exists
+        run: |
+          if [ -f "application/schema.sql" ]; then
+            echo "✓ Schema file found"
+            head -50 application/schema.sql
+          else
+            echo "✗ Schema file not found"
+            exit 1
+          fi
+
+  # ========================================
+  # Security Check
+  # ========================================
+  security-check:
+    name: Security Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Check for sensitive files
+        run: |
+          echo "Checking for sensitive files..."
+          
+          # Check if db_config.php is in repo (should not be)
+          if [ -f "application/db_config.php" ]; then
+            echo "⚠️ WARNING: db_config.php found in repository!"
+            echo "This file should be added to .gitignore"
+          else
+            echo "✓ db_config.php is not committed (good!)"
+          fi
+          
+          # Check for .pem files
+          if find . -name "*.pem" | grep -q .; then
+            echo "⚠️ WARNING: .pem files found!"
+          else
+            echo "✓ No .pem files found"
+          fi
+          
+          # Check for .env files
+          if find . -name ".env*" | grep -q .; then
+            echo "⚠️ WARNING: .env files found!"
+          else
+            echo "✓ No .env files found"
+          fi
+
+  # ========================================
+  # Generate README Badge Status
+  # ========================================
+  badge-update:
+    name: Update Status
+    runs-on: ubuntu-latest
+    needs: [markdown-lint, php-syntax, shell-check, sql-check, security-check]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Report Status
+        run: |
+          echo "All checks completed!"
+          echo "Repository: ${{ github.repository }}"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"

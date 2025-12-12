@@ -1,0 +1,107 @@
+# Security Group Configuration
+# AWS VPC Two-Tier Cafe Management System
+# ========================================
+
+## Security Group: WebServer-SG
+# -----------------------------
+Name:           WebServer-SG
+Description:    Security group for Cafe Management web server
+VPC:            CafeApp-VPC
+
+## Inbound Rules
+# --------------
+
+| Rule # | Type        | Protocol | Port Range | Source        | Description           |
+|--------|-------------|----------|------------|---------------|-----------------------|
+| 1      | SSH         | TCP      | 22         | YOUR_IP/32    | SSH access from admin |
+| 2      | HTTP        | TCP      | 80         | 0.0.0.0/0     | Web traffic           |
+| 3      | HTTPS       | TCP      | 443        | 0.0.0.0/0     | Secure web traffic    |
+| 4      | MySQL/Aurora| TCP      | 3306       | 10.0.1.0/24   | Database access       |
+
+### Rule Details:
+
+### Rule 1: SSH (Port 22)
+- Purpose: Administrative access to EC2 instance
+- Source: Restrict to your IP address only
+- Format: X.X.X.X/32 (replace with your public IP)
+- Security Note: NEVER use 0.0.0.0/0 for SSH
+
+### Rule 2: HTTP (Port 80)
+- Purpose: Allow public web traffic
+- Source: 0.0.0.0/0 (anywhere)
+- Note: Required for web application access
+
+### Rule 3: HTTPS (Port 443)
+- Purpose: Secure web traffic (if SSL configured)
+- Source: 0.0.0.0/0 (anywhere)
+- Note: Recommended for production
+
+### Rule 4: MySQL (Port 3306)
+- Purpose: Database connection
+- Source: 10.0.1.0/24 (public subnet only)
+- Security Note: Restrict to VPC CIDR, not public
+
+## Outbound Rules
+# ---------------
+
+| Rule # | Type        | Protocol | Port Range | Destination | Description      |
+|--------|-------------|----------|------------|-------------|------------------|
+| 1      | All Traffic | All      | All        | 0.0.0.0/0   | Allow all egress |
+
+## Security Best Practices Applied
+# ---------------------------------
+
+1. **Least Privilege Access**
+   - SSH restricted to admin IP only
+   - MySQL restricted to VPC CIDR
+
+2. **Defense in Depth**
+   - Multiple security layers (SG + NACL)
+   - Separate security groups for different tiers
+
+3. **Monitoring**
+   - Enable VPC Flow Logs for traffic monitoring
+   - CloudWatch alarms for unusual activity
+
+## Commands to Update IP
+# ----------------------
+
+# Get your current public IP
+curl -s ifconfig.me
+
+# AWS CLI command to update SSH rule
+aws ec2 authorize-security-group-ingress \
+    --group-id sg-xxxxxxxx \
+    --protocol tcp \
+    --port 22 \
+    --cidr YOUR_NEW_IP/32
+
+# Or revoke old and add new
+aws ec2 revoke-security-group-ingress \
+    --group-id sg-xxxxxxxx \
+    --protocol tcp \
+    --port 22 \
+    --cidr OLD_IP/32
+
+## Future Enhancements
+# --------------------
+
+For Three-Tier Architecture, create additional security groups:
+
+### ALB-SG (Application Load Balancer)
+- Inbound: HTTP/HTTPS from 0.0.0.0/0
+- Outbound: HTTP to App-SG
+
+### App-SG (Application Tier)
+- Inbound: HTTP from ALB-SG only
+- Outbound: MySQL to DB-SG
+
+### DB-SG (Database Tier)
+- Inbound: MySQL from App-SG only
+- Outbound: None required
+
+## Tags
+# -----
+Name:           WebServer-SG
+Project:        CafeManagementSystem
+Environment:    Development

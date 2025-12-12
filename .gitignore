@@ -1,0 +1,53 @@
+# Sensitive files
+db_config.php
+*.pem
+*.key
+*.env
+.env.local
+.env.production
+
+# AWS credentials
+.aws/
+credentials
+config
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-project
+*.sublime-workspace
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+error_log
+access_log
+logs/
+
+# Backup files
+*.bak
+*.backup
+*.tmp
+*.temp
+
+# Node modules (if using any build tools)
+node_modules/
+
+# Build outputs
+dist/
+build/
+
+# Cache
+.cache/
+*.cache
+
+# Terraform (if used later)
+*.tfstate
+*.tfstate.*
+.terraform/

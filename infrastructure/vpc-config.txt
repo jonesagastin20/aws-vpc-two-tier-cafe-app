@@ -1,0 +1,83 @@
+# VPC Configuration Details
+# AWS VPC Two-Tier Cafe Management System
+# ========================================
+
+## VPC Configuration
+# ------------------
+VPC Name:           CafeApp-VPC
+CIDR Block:         10.0.0.0/16
+DNS Hostnames:      Enabled
+DNS Resolution:     Enabled
+Tenancy:            Default
+
+## Available IP Addresses
+# -----------------------
+# Total IPs in VPC:  65,536 (10.0.0.0 - 10.0.255.255)
+# Reserved by AWS:   5 per subnet (first 4 + last 1)
+
+## Subnet Configuration
+# ---------------------
+
+### Public Subnet
+Name:               Public-Subnet
+CIDR Block:         10.0.1.0/24
+Availability Zone:  us-east-1a
+Available IPs:      251 (256 - 5 reserved)
+Auto-assign IPv4:   Enabled
+Usage:              Web server (EC2), NAT Gateway
+
+### Private Subnet
+Name:               Private-Subnet
+CIDR Block:         10.0.2.0/24
+Availability Zone:  us-east-1b
+Available IPs:      251 (256 - 5 reserved)
+Auto-assign IPv4:   Disabled
+Usage:              Future database tier (RDS), Backend services
+
+## Internet Gateway
+# -----------------
+Name:               CafeApp-IGW
+State:              Attached
+Attached VPC:       CafeApp-VPC
+
+## NAT Gateway
+# ------------
+Name:               CafeApp-NAT
+Subnet:             Public-Subnet
+Connectivity:       Public
+Elastic IP:         Allocated (Auto)
+State:              Available
+
+## DHCP Options Set
+# -----------------
+Domain Name:        ec2.internal (us-east-1)
+Domain Name Servers: AmazonProvidedDNS
+
+## Network ACLs
+# -------------
+Using default NACL with:
+- Inbound:  Allow all traffic
+- Outbound: Allow all traffic
+
+## Tags Applied
+# -------------
+Project:            CafeManagementSystem
+Environment:        Development
+Owner:              [Your Name]
+CreatedBy:          Manual
+
+## Cost Considerations
+# --------------------
+# - VPC: Free
+# - Subnets: Free
+# - Internet Gateway: Free
+# - NAT Gateway: ~$0.045/hour + data processing charges
+# - Elastic IP (attached): Free
+# - Elastic IP (unattached): ~$0.005/hour
+
+## Architecture Notes
+# -------------------
+# 1. Public subnet hosts the web server with direct internet access
+# 2. Private subnet is prepared for future three-tier architecture
+# 3. NAT Gateway allows private subnet to access internet for updates
+# 4. Multi-AZ design for high availability preparation

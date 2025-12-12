@@ -1,0 +1,166 @@
+# Route Table Configuration
+# AWS VPC Two-Tier Cafe Management System
+# ========================================
+
+## Route Table Overview
+# ---------------------
+
+Two route tables are configured:
+1. Public-RT  - For public subnet with internet access
+2. Private-RT - For private subnet with NAT access
+
+## Public Route Table: Public-RT
+# ------------------------------
+
+Name:               Public-RT
+VPC:                CafeApp-VPC
+Associated Subnets: Public-Subnet (10.0.1.0/24)
+
+### Routes:
+
+| Destination   | Target       | Status | Description                    |
+|---------------|--------------|--------|--------------------------------|
+| 10.0.0.0/16   | local        | Active | VPC internal traffic           |
+| 0.0.0.0/0     | igw-xxxxxxxx | Active | Internet access via IGW        |
+
+### Route Explanation:
+
+1. **Local Route (10.0.0.0/16 → local)**
+   - Automatically created
+   - Enables communication within VPC
+   - Cannot be modified or deleted
+
+2. **Internet Route (0.0.0.0/0 → IGW)**
+   - Routes all internet-bound traffic to Internet Gateway
+   - Required for EC2 to have public internet access
+   - Allows inbound traffic from internet
+
+### Traffic Flow:
+```
+Internet User Request
+        ↓
+  Internet Gateway
+        ↓
+    Public-RT (0.0.0.0/0 → IGW)
+        ↓
+   Public Subnet
+        ↓
+   EC2 Instance
+```
+
+## Private Route Table: Private-RT
+# --------------------------------
+
+Name:               Private-RT
+VPC:                CafeApp-VPC
+Associated Subnets: Private-Subnet (10.0.2.0/24)
+
+### Routes:
+
+| Destination   | Target       | Status | Description                    |
+|---------------|--------------|--------|--------------------------------|
+| 10.0.0.0/16   | local        | Active | VPC internal traffic           |
+| 0.0.0.0/0     | nat-xxxxxxxx | Active | Internet access via NAT        |
+
+### Route Explanation:
+
+1. **Local Route (10.0.0.0/16 → local)**
+   - Automatically created
+   - Enables communication within VPC
+   - Allows private subnet to reach public subnet resources
+
+2. **NAT Route (0.0.0.0/0 → NAT Gateway)**
+   - Routes outbound internet traffic through NAT Gateway
+   - Enables instances in private subnet to access internet
+   - Blocks inbound traffic initiated from internet
+
+### Traffic Flow (Outbound from Private Subnet):
+```
+Private EC2 Instance
+        ↓
+    Private-RT (0.0.0.0/0 → NAT)
+        ↓
+    NAT Gateway (in Public Subnet)
+        ↓
+    Public-RT (0.0.0.0/0 → IGW)
+        ↓
+  Internet Gateway
+        ↓
+     Internet
+```
+
+## Subnet Associations
+# --------------------
+
+### Public-RT Associations:
+- Public-Subnet (10.0.1.0/24) ✓
+
+### Private-RT Associations:
+- Private-Subnet (10.0.2.0/24) ✓
+
+## Main Route Table
+# -----------------
+- Default route table created with VPC
+- Acts as fallback for unassociated subnets
+- Recommended: Associate all subnets explicitly
+
+## Route Priority
+# ---------------
+Routes are evaluated by most specific match (longest prefix):
+1. 10.0.1.5/32 (most specific - not used here)
+2. 10.0.1.0/24 (subnet level)
+3. 10.0.0.0/16 (VPC level - local route)
+4. 0.0.0.0/0   (least specific - default route)
+
+## AWS CLI Commands
+# -----------------
+
+# View route tables
+aws ec2 describe-route-tables --filters "Name=vpc-id,Values=vpc-xxxxxxxx"
+
+# Create route to IGW
+aws ec2 create-route \
+    --route-table-id rtb-xxxxxxxx \
+    --destination-cidr-block 0.0.0.0/0 \
+    --gateway-id igw-xxxxxxxx
+
+# Create route to NAT
+aws ec2 create-route \
+    --route-table-id rtb-yyyyyyyy \
+    --destination-cidr-block 0.0.0.0/0 \
+    --nat-gateway-id nat-xxxxxxxx
+
+# Associate subnet with route table
+aws ec2 associate-route-table \
+    --route-table-id rtb-xxxxxxxx \
+    --subnet-id subnet-xxxxxxxx
+
+## Verification
+# -------------
+
+To verify routing is correct:
+
+1. **Public Subnet EC2:**
+   ```bash
+   curl -s ifconfig.me  # Should return public IP
+   ping google.com      # Should work
+   ```
+
+2. **Private Subnet EC2:**
+   ```bash
+   curl -s ifconfig.me  # Should return NAT Gateway's public IP
+   ping google.com      # Should work (outbound only)
+   ```
+
+## Tags
+# -----
+
+### Public-RT Tags:
+Name:           Public-RT
+Project:        CafeManagementSystem
+Type:           Public
+
+### Private-RT Tags:
+Name:           Private-RT
+Project:        CafeManagementSystem
+Type:           Private
